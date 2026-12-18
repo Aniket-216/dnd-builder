@@ -1,6 +1,12 @@
 import { useId } from 'react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Field } from './Field'
-import styles from './fields.module.css'
 
 interface SelectFieldProps {
   label: string
@@ -13,18 +19,18 @@ export function SelectField({ label, value, options, onChange }: SelectFieldProp
   const id = useId()
   return (
     <Field id={id} label={label}>
-      <select
-        id={id}
-        className={styles.input}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </Field>
   )
 }

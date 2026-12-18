@@ -17,14 +17,23 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import { GripVertical } from 'lucide-react'
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
-import { blockDefinitions } from '../blocks/definitions'
-import { useBlock, useBlockOrder, useBuilderActions, useIsSelected } from '../hooks/useBuilder'
-import type { Block } from '../types/block'
-import { blockIcons, GripIcon } from './icons'
-import styles from './LayersPanel.module.css'
+import { blockDefinitions } from '@/blocks/definitions'
+import { Badge } from '@/components/ui/badge'
+import { useBlock, useBlockOrder, useBuilderActions, useIsSelected } from '@/hooks/useBuilder'
+import { cn } from '@/lib/utils'
+import type { Block } from '@/types/block'
+import { blockIcons } from './blockIcons'
+import { PanelHeading } from './PanelHeading'
 
 const ROW_HEIGHT = 36
+
+const rowClass = 'flex h-[34px] w-full items-center rounded-md bg-background hover:bg-muted'
+const handleClass =
+  'grid h-full w-6 flex-none cursor-grab touch-none place-items-center text-muted-foreground/70 focus-visible:rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+const selectClass =
+  'flex h-full min-w-0 flex-1 items-center gap-2 px-1.5 text-left text-[13px] text-foreground focus-visible:rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 
 function describe(block: Block): string {
   switch (block.type) {
@@ -43,10 +52,8 @@ function LayerLabel({ block }: { block: Block }) {
   const Icon = blockIcons[block.type]
   return (
     <>
-      <span className={styles.typeIcon}>
-        <Icon />
-      </span>
-      <span className={styles.name}>{describe(block)}</span>
+      <Icon className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
+      <span className="truncate">{describe(block)}</span>
     </>
   )
 }
@@ -69,7 +76,12 @@ const LayerRow = memo(function LayerRow({ id, start }: { id: string; start: numb
   return (
     <li
       ref={setNodeRef}
-      className={`${styles.row} ${selected ? styles.selected : ''} ${isDragging ? styles.dragging : ''}`}
+      className={cn(
+        rowClass,
+        'absolute top-0 left-0',
+        selected && 'bg-accent hover:bg-accent',
+        isDragging && 'opacity-40',
+      )}
       style={{
         transform: `translateY(${start}px) ${CSS.Transform.toString(transform) ?? ''}`,
         transition,
@@ -78,16 +90,16 @@ const LayerRow = memo(function LayerRow({ id, start }: { id: string; start: numb
       <button
         ref={setActivatorNodeRef}
         type="button"
-        className={styles.handle}
+        className={handleClass}
         {...attributes}
         {...listeners}
         aria-label={`Reorder ${blockDefinitions[block.type].label} layer`}
       >
-        <GripIcon />
+        <GripVertical className="size-4" aria-hidden="true" />
       </button>
       <button
         type="button"
-        className={styles.select}
+        className={selectClass}
         aria-pressed={selected}
         onClick={() => select(id)}
       >
@@ -101,11 +113,11 @@ function OverlayRow({ id }: { id: string }) {
   const block = useBlock(id)
   if (!block) return null
   return (
-    <div className={`${styles.row} ${styles.overlay}`}>
-      <span className={styles.handle}>
-        <GripIcon />
+    <div className={cn(rowClass, 'shadow-lg')}>
+      <span className={handleClass}>
+        <GripVertical className="size-4" aria-hidden="true" />
       </span>
-      <span className={styles.select}>
+      <span className={selectClass}>
         <LayerLabel block={block} />
       </span>
     </div>
@@ -153,12 +165,18 @@ export const LayersPanel = memo(function LayersPanel() {
   const handleDragCancel = useCallback(() => setActiveId(null), [])
 
   return (
-    <section className={styles.panel} aria-labelledby="layers-heading">
-      <h2 id="layers-heading" className="panel-heading">
-        Layers <span className={styles.count}>{order.length}</span>
-      </h2>
+    <section
+      className="flex min-h-40 flex-1 flex-col border-t px-3 pt-4 pb-4 md:px-4"
+      aria-labelledby="layers-heading"
+    >
+      <PanelHeading id="layers-heading" className="flex items-center gap-1.5">
+        Layers
+        <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
+          {order.length}
+        </Badge>
+      </PanelHeading>
       {order.length === 0 ? (
-        <p className={styles.empty}>Blocks you add appear here.</p>
+        <p className="text-[13px] text-muted-foreground">Blocks you add appear here.</p>
       ) : (
         <DndContext
           sensors={sensors}
@@ -169,8 +187,12 @@ export const LayersPanel = memo(function LayersPanel() {
         >
           <SortableContext items={displayIds} strategy={verticalListSortingStrategy}>
             {/* data-own-shortcuts: arrow keys here sort layers, not move blocks. */}
-            <div ref={scrollRef} className={styles.scroller} data-own-shortcuts>
-              <ul className={styles.list} style={{ height: virtualizer.getTotalSize() }}>
+            <div
+              ref={scrollRef}
+              className="max-h-[220px] min-h-30 flex-1 overflow-y-auto overscroll-contain md:max-h-[420px]"
+              data-own-shortcuts
+            >
+              <ul className="relative" style={{ height: virtualizer.getTotalSize() }}>
                 {virtualizer.getVirtualItems().map((item) => (
                   <LayerRow
                     key={displayIds[item.index]}

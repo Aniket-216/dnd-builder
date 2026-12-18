@@ -1,8 +1,7 @@
+import { ImageIcon } from 'lucide-react'
 import { memo, useState } from 'react'
-import type { Block, ButtonProps, ContainerProps, ImageProps, TextProps } from '../types/block'
-import { sanitizeUrl } from '../utils/sanitize'
-import styles from './BlockContent.module.css'
-import { ImageIcon } from './icons'
+import type { Block, ButtonProps, ContainerProps, ImageProps, TextProps } from '@/types/block'
+import { sanitizeUrl } from '@/utils/sanitize'
 
 /**
  * Renders a block's content. Used by both the editor canvas and the preview.
@@ -15,10 +14,13 @@ import { ImageIcon } from './icons'
 
 const ALIGN_TO_FLEX = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
 
+const buttonClass =
+  'inline-flex h-full max-w-full items-center justify-center truncate px-5 leading-tight font-semibold no-underline'
+
 function TextView({ props, editing }: { props: TextProps; editing: boolean }) {
   return (
     <div
-      className={styles.text}
+      className="size-full overflow-hidden rounded-sm px-2 py-1 leading-snug wrap-anywhere whitespace-pre-wrap"
       style={{
         fontSize: props.fontSize,
         fontWeight: props.fontWeight,
@@ -27,15 +29,16 @@ function TextView({ props, editing }: { props: TextProps; editing: boolean }) {
         textAlign: props.align,
       }}
     >
-      {props.text || (editing ? <span className={styles.placeholder}>Empty text</span> : null)}
+      {props.text ||
+        (editing ? <span className="text-muted-foreground/70 italic">Empty text</span> : null)}
     </div>
   )
 }
 
 function ImagePlaceholder({ message }: { message: string }) {
   return (
-    <div className={styles.imagePlaceholder}>
-      <ImageIcon />
+    <div className="flex size-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input bg-muted p-2 text-center text-[13px] text-muted-foreground">
+      <ImageIcon className="size-[18px]" aria-hidden="true" />
       <span>{message}</span>
     </div>
   )
@@ -46,7 +49,7 @@ function LoadedImage({ src, props }: { src: string; props: ImageProps }) {
   if (failed) return <ImagePlaceholder message="Image couldn't be loaded" />
   return (
     <img
-      className={styles.image}
+      className="block size-full"
       src={src}
       alt={props.alt}
       style={{ objectFit: props.fit, borderRadius: props.radius }}
@@ -76,10 +79,13 @@ function ButtonView({ props, editing }: { props: ButtonProps; editing: boolean }
   }
   const label = props.label || 'Button'
   return (
-    <div className={styles.buttonRow} style={{ justifyContent: ALIGN_TO_FLEX[props.align] }}>
+    <div
+      className="flex size-full items-center p-0.5"
+      style={{ justifyContent: ALIGN_TO_FLEX[props.align] }}
+    >
       {!editing && href ? (
         <a
-          className={styles.button}
+          className={`${buttonClass} hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring`}
           style={style}
           href={href}
           target="_blank"
@@ -88,7 +94,7 @@ function ButtonView({ props, editing }: { props: ButtonProps; editing: boolean }
           {label}
         </a>
       ) : (
-        <span className={styles.button} style={style}>
+        <span className={buttonClass} style={style}>
           {label}
         </span>
       )}
@@ -99,7 +105,7 @@ function ButtonView({ props, editing }: { props: ButtonProps; editing: boolean }
 function ContainerView({ props }: { props: ContainerProps }) {
   return (
     <div
-      className={styles.container}
+      className="size-full"
       style={{
         background: props.background,
         borderStyle: 'solid',

@@ -1,4 +1,6 @@
 /// <reference types="vitest/config" />
+import { fileURLToPath, URL } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -11,7 +13,9 @@ import { defineConfig, type Plugin } from 'vite'
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self'",
+  // Radix (scroll lock) and sonner inject runtime <style> tags with computed
+  // values, so inline styles are allowed. Scripts stay strictly same-origin.
+  "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: http:",
   "connect-src 'self'",
   "font-src 'self'",
@@ -41,10 +45,28 @@ function contentSecurityPolicy(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), tailwindcss(), contentSecurityPolicy()],
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
   build: {
     // No source maps in production: don't ship the source to every visitor.
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        // Vendor chunks change rarely, so browsers keep them cached across deploys.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            {
+              name: 'ui',
+              test: /node_modules[\\/](radix-ui|@radix-ui|@floating-ui|sonner|lucide-react|react-remove-scroll|aria-hidden)/,
+            },
+            { name: 'dnd', test: /node_modules[\\/](@dnd-kit|@tanstack)[\\/]/ },
+          ],
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

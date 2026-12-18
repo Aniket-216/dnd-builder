@@ -1,29 +1,21 @@
-import { create } from 'zustand'
+import { toast } from 'sonner'
 
 export type ToastTone = 'info' | 'success' | 'error'
 
-export interface Toast {
-  id: number
+export interface Notification {
   message: string
   tone: ToastTone
   action?: { label: string; onAction: () => void }
 }
 
-interface ToastStore {
-  toasts: Toast[]
-  dismiss: (id: number) => void
-}
+const show = { info: toast.info, success: toast.success, error: toast.error }
 
-let nextId = 1
-const MAX_TOASTS = 4
-
-export const useToastStore = create<ToastStore>()((set) => ({
-  toasts: [],
-  dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
-}))
-
-/** Shows a notification. Callable from anywhere, not only components. */
-export function notify(toast: Omit<Toast, 'id'>): void {
-  const id = nextId++
-  useToastStore.setState((s) => ({ toasts: [...s.toasts, { ...toast, id }].slice(-MAX_TOASTS) }))
+/**
+ * Shows a notification (import results, errors, undo prompts) through the
+ * shadcn/ui Toaster (sonner). Callable from anywhere, not only components.
+ */
+export function notify({ message, tone, action }: Notification): void {
+  show[tone](message, {
+    action: action ? { label: action.label, onClick: action.onAction } : undefined,
+  })
 }

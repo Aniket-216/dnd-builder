@@ -10,17 +10,16 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { memo, useCallback, useRef, useState } from 'react'
-import { blockDefinitions } from '../blocks/definitions'
-import { GRID_COLUMNS, ROW_HEIGHT_PX } from '../config/limits'
-import { CANVAS_DROP_ID, readPaletteDrag } from '../dnd/dragTypes'
-import { getBuilderState } from '../hooks/useBuilder'
-import type { BlockType } from '../types/block'
+import { blockDefinitions } from '@/blocks/definitions'
+import { GRID_COLUMNS, ROW_HEIGHT_PX } from '@/config/limits'
+import { CANVAS_DROP_ID, readPaletteDrag } from '@/dnd/dragTypes'
+import { getBuilderState } from '@/hooks/useBuilder'
+import { cn } from '@/lib/utils'
+import type { BlockType } from '@/types/block'
 import { Canvas } from './Canvas'
 import { LayersPanel } from './LayersPanel'
-import { Palette, PaletteCard } from './Palette'
-import paletteStyles from './Palette.module.css'
+import { Palette, PaletteCard, paletteCardClass } from './Palette'
 import { PropertiesPanel } from './PropertiesPanel'
-import styles from './Workspace.module.css'
 
 function labelFor(data: unknown): string {
   const drag = readPaletteDrag(data)
@@ -83,19 +82,27 @@ export const Workspace = memo(function Workspace() {
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div className={styles.workspace}>
-        <aside className={styles.sidebar} aria-label="Blocks and layers">
+      {/*
+        Desktop (xl): sidebar | canvas | properties.
+        Tablet (md): sidebar | canvas, with properties under the canvas.
+        Phone: one column, and the page scrolls.
+      */}
+      <div className="grid min-h-0 grid-cols-1 md:h-full md:grid-cols-[230px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)_auto] xl:grid-cols-[260px_minmax(0,1fr)_300px] xl:grid-rows-1">
+        <aside
+          className="flex min-h-0 flex-col border-b bg-background md:row-span-2 md:overflow-y-auto md:border-r md:border-b-0"
+          aria-label="Blocks and layers"
+        >
           <Palette />
           <LayersPanel />
         </aside>
-        <div className={styles.canvas}>
+        <div className="h-[70vh] min-h-0 min-w-0 md:h-auto">
           <Canvas gridRef={gridRef} />
         </div>
         <PropertiesPanel />
       </div>
       <DragOverlay dropAnimation={null}>
         {paletteDrag && (
-          <div className={`${paletteStyles.item} ${styles.overlay}`}>
+          <div className={cn(paletteCardClass, 'w-[220px] cursor-grabbing shadow-lg')}>
             <PaletteCard type={paletteDrag} />
           </div>
         )}
