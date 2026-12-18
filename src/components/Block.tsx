@@ -1,9 +1,37 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
-import { blockDefinitions } from '../blocks/definitions'
-import { useBlock, useIsSelected } from '../hooks/useBuilder'
-import { gridItemStyle } from '../utils/layoutStyle'
-import styles from './Block.module.css'
+import { blockDefinitions } from '@/blocks/definitions'
+import { useBlock, useIsSelected } from '@/hooks/useBuilder'
+import { cn } from '@/lib/utils'
+import { gridItemStyle } from '@/utils/layoutStyle'
 import { BlockContent } from './BlockContent'
+
+/**
+ * Visual states. `data-dragging` is set directly on the element by
+ * useGridDrag while a drag is in progress (no React render involved).
+ */
+const blockClass = cn(
+  'relative grid-place-block min-h-0 min-w-0 cursor-grab touch-manipulation rounded-md select-none',
+  'outline-1 outline-transparent outline-dashed hover:outline-input',
+  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring focus-visible:outline-solid',
+  'data-dragging:z-1000 data-dragging:shadow-lg data-dragging:outline-2 data-dragging:outline-primary data-dragging:outline-solid',
+  'data-[dragging=move]:cursor-grabbing data-[dragging=move]:opacity-90 data-[dragging=move]:will-change-transform',
+  // Live resize sets an explicit size; keep the block anchored at its cell.
+  'data-[dragging=resize]:self-start data-[dragging=resize]:justify-self-start',
+)
+
+// Both variants are merged once at module load, not in every render:
+// tailwind-merge is too slow to run for each of 1,000 blocks.
+const selectedBlockClass = cn(
+  blockClass,
+  'z-1 outline-2 outline-offset-1 outline-primary outline-solid hover:outline-primary',
+)
+
+const handleClass = cn(
+  'absolute -right-[7px] -bottom-[7px] z-2 size-3.5 cursor-nwse-resize touch-none rounded-full',
+  'border-2 border-background bg-primary shadow-sm',
+  // Larger hit area than the visible dot, for touch.
+  "before:absolute before:-inset-2.5 before:content-['']",
+)
 
 /**
  * A block on the editor canvas. It has no event handlers of its own: the
@@ -33,7 +61,7 @@ export const CanvasBlock = memo(function CanvasBlock({ id }: { id: string }) {
     // biome-ignore lint/a11y/useSemanticElements: see above
     <div
       ref={ref}
-      className={selected ? `${styles.block} ${styles.selected}` : styles.block}
+      className={selected ? selectedBlockClass : blockClass}
       style={style}
       data-block-id={id}
       role="button"
@@ -43,7 +71,7 @@ export const CanvasBlock = memo(function CanvasBlock({ id }: { id: string }) {
     >
       <BlockContent block={block} editing />
       {/* Pointer-only affordance; keyboard users resize with the panel's size fields. */}
-      {selected && <span className={styles.resizeHandle} data-resize-handle aria-hidden="true" />}
+      {selected && <span className={handleClass} data-resize-handle aria-hidden="true" />}
     </div>
   )
 })

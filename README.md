@@ -35,7 +35,7 @@ Two things shaped the code most:
 | State               | Zustand                                                                      |
 | Drag and drop       | dnd-kit (palette and layers), plus a custom pointer-drag hook for the canvas |
 | List virtualization | `@tanstack/react-virtual`                                                    |
-| Styling             | CSS Modules and CSS custom properties                                        |
+| Styling             | Tailwind CSS v4 and shadcn/ui (Radix primitives), lucide icons               |
 | Tests               | Vitest and React Testing Library                                             |
 | Lint and format     | Biome                                                                        |
 
@@ -224,10 +224,13 @@ src/
 │   ├── Block.tsx           One canvas block (memoised, reads only its own data)
 │   ├── BlockContent.tsx    Draws a block's content (used by editor and preview)
 │   ├── Palette.tsx  LayersPanel.tsx  PropertiesPanel.tsx  Toolbar.tsx
-│   ├── Preview.tsx  ImportDialog.tsx  Toaster.tsx  SaveIndicator.tsx
-│   └── fields/             Reusable form fields (text, number, URL, colour, select)
+│   ├── Preview.tsx  ImportDialog.tsx  SaveIndicator.tsx  PanelHeading.tsx
+│   ├── fields/             Reusable form fields (text, number, URL, colour, select)
+│   └── ui/                 shadcn/ui components (button, dialog, select, tabs, tooltip…)
 ├── config/limits.ts        Grid size and every input and import limit
 ├── dnd/                    Drag types and the pixel-to-cell maths
+├── lib/utils.ts            `cn()` helper: clsx plus tailwind-merge
+├── index.css               The only stylesheet: Tailwind, theme tokens, grid utilities
 ├── hooks/
 │   ├── useBuilder.ts       Small selector hooks over the store
 │   ├── useGridDrag.ts      Move and resize for canvas blocks
@@ -235,7 +238,8 @@ src/
 ├── state/
 │   ├── builderStore.ts     Zustand store: layout, selection, history, actions
 │   ├── layoutOps.ts        Pure layout operations
-│   ├── toastStore.ts  bootstrap.ts
+│   ├── toastStore.ts       `notify()` wrapper over sonner toasts
+│   ├── bootstrap.ts
 ├── types/block.ts          Block, layout and file types
 └── utils/                  sanitize, validate, serialize, storage, helpers
 ```
@@ -252,6 +256,8 @@ The goal: moving one block must not re-render the board, and the editor must sta
 - **Memoization.** Components are wrapped in `React.memo`, handlers come from a stable actions object or `useCallback`, and styles and derived lists use `useMemo`. List keys are stable block ids.
 - **Virtualization.** The layers list renders only the visible rows. With 1,000 blocks, about 20 rows are mounted.
 - **Autosave outside React.** Saving never re-renders the editor; only the status badge updates.
+- **Smaller first load.** The import dialog and preview are lazy-loaded, and vendor code is split into `react`, `ui` (Radix, sonner, lucide) and `dnd` chunks, so the app's own chunk is about 87 kB.
+- **Static class strings.** Block class names are built once at module level and drag state is a `data-dragging` attribute set directly on the element, so rendering a block does no class-string work.
 
 ### Profiling notes
 
@@ -266,7 +272,7 @@ Measured with Playwright in headless Chromium against the production build. Long
 | Frame time while dragging             | median 16.7 ms                    | median 16.7 ms, p95 16.8 ms    |
 | Long tasks on drop and property edits | none                              | none                           |
 
-Adding 500 blocks at once takes about 130 ms. To try it yourself: build and preview the app, click `+500` twice, and record a drag in the browser's Performance panel or the React DevTools Profiler.
+Adding 500 blocks at once is the one path that got slower with the move from CSS Modules to Tailwind: a Chrome trace showed scripting going from about 36 to 98 ms and style recalculation from about 24 to 57 ms, because each element carries more utility classes. Dragging, selecting and editing are unchanged (no long tasks, 16.7 ms frames). To try it yourself: build and preview the app, click `+500` twice, and record a drag in the browser's Performance panel or the React DevTools Profiler.
 
 ## Security
 
@@ -287,7 +293,7 @@ All user input and imported data is treated as untrusted.
 - **One gate for every change.** The store re-validates every property update, whatever its source, and renderers check URLs again before using them.
 - **Safe links and images.** Preview links open with `rel="noopener noreferrer nofollow"`, editor links never navigate, and images load with `referrerPolicy="no-referrer"`.
 - **Safe export.** The exported file is rebuilt from known layout fields and re-sanitized, so it holds only layout data.
-- **Content Security Policy.** Production builds include a CSP that allows only same-origin scripts and styles, with no inline scripts. On Vercel, `vercel.json` adds headers that block the app from being framed by other sites (clickjacking), plus `nosniff`, `no-referrer` and a restrictive permissions policy.
+- **Content Security Policy.** Production builds include a CSP that allows only same-origin scripts, with no inline scripts. Styles allow `'unsafe-inline'` as well, because Radix (scroll lock in dialogs) and sonner inject small `<style>` tags at runtime; user-supplied values never reach a style attribute without passing the colour and number validators above. On Vercel, `vercel.json` adds headers that block the app from being framed by other sites (clickjacking), plus `nosniff`, `no-referrer` and a restrictive permissions policy.
 - **No secrets.** The app has no keys, tokens or environment variables, logs nothing, ignores `.env*` files in git, and ships without source maps.
 
 ## Edge cases
@@ -374,10 +380,15 @@ The `test` script runs 64 tests covering:
 | `zustand`                                                  | A tiny store with selector subscriptions, which per-block re-render isolation needs. It also works outside React (autosave, keyboard shortcuts) without providers. |
 | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` | Accessible drag and drop for the palette and the sortable layers list: pointer, touch and keyboard support, with screen reader announcements.                      |
 | `@tanstack/react-virtual`                                  | Headless list virtualization for the layers panel.                                                                                                                 |
+| `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`       | Utility-first styling, compiled at build time. Theme colours and radii are CSS variables in `src/index.css`.                                                       |
+| shadcn/ui (`radix-ui`)                                     | Accessible dialog, select, tabs, tooltip, toggle group and checkbox, copied into `src/components/ui` so they can be edited.                                        |
+| `class-variance-authority`, `clsx`, `tailwind-merge`       | Component variants and conflict-free class merging (`cn()`).                                                                                                       |
+| `lucide-react`                                             | Tree-shaken SVG icons.                                                                                                                                             |
+| `sonner`                                                   | Toast notifications, including the undo action after clearing the canvas.                                                                                          |
 | Vitest, Testing Library, jsdom                             | Unit and component tests.                                                                                                                                          |
 | Biome                                                      | Linting, formatting and import sorting in one fast tool.                                                                                                           |
 
-Styling uses plain CSS Modules with CSS custom properties, so there is no UI library.
+There are no `.css` files besides `src/index.css`; every component is styled with Tailwind classes. To add another shadcn/ui component, run `bunx shadcn@latest add <name>`.
 
 ## Known limitations
 

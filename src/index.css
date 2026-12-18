@@ -1,190 +1,100 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Design tokens (shadcn/ui convention). Components use Tailwind utilities that
+ * read these variables (bg-primary, text-muted-foreground, border-border, …),
+ * so the whole theme is changed here in one place.
+ */
 :root {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --text-subtle: #94a3b8;
-  --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --canvas-bg: #e9edf3;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --grid-line: rgb(148 163 184 / 14%);
-
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: #eef2ff;
-  --focus: #6366f1;
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --danger-soft: #fef2f2;
-
-  --shadow-sm: 0 1px 2px rgb(15 23 42 / 8%);
-  --shadow-md: 0 4px 12px rgb(15 23 42 / 10%);
-  --shadow-lg: 0 12px 32px rgb(15 23 42 / 18%);
-
-  color: var(--text);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  color-scheme: light;
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.208 0.042 265.755);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.208 0.042 265.755);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.208 0.042 265.755);
+  --primary: oklch(0.511 0.262 276.966);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.968 0.007 247.896);
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.554 0.046 257.417);
+  --accent: oklch(0.962 0.018 272.314);
+  --accent-foreground: oklch(0.398 0.195 277.366);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.929 0.013 255.508);
+  --input: oklch(0.869 0.022 252.894);
+  --ring: oklch(0.585 0.233 277.117);
+  --success: oklch(0.627 0.194 149.214);
+  --warning: oklch(0.666 0.179 58.318);
+  /* Builder-specific surfaces */
+  --canvas: oklch(0.94 0.01 255);
+  --grid-line: oklch(0.704 0.04 256.788 / 14%);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-canvas: var(--canvas);
+  --color-grid-line: var(--grid-line);
+  /* Height of one canvas grid row; must match ROW_HEIGHT_PX in config/limits.ts. */
+  --spacing-row: 20px;
 }
 
-body {
-  margin: 0;
-  background: var(--canvas-bg);
+/*
+ * Grid placement from per-block CSS variables (--x, --y, --w, --h), set by
+ * utils/layoutStyle.ts. Kept as a utility so a container query can override it.
+ */
+@utility grid-place-block {
+  grid-column: var(--x) / span var(--w);
+  grid-row: var(--y) / span var(--h);
 }
 
-h1,
-h2,
-h3,
-p {
-  margin-top: 0;
+/* Visible snap grid: one line per column (12) and per row. */
+@utility bg-snap-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    calc(100% / 12) 100%,
+    100% var(--spacing-row);
 }
 
-button {
-  font: inherit;
-}
-
-kbd {
-  padding: 0 4px;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  background: var(--surface-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-
-.app {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-}
-
-.app-main {
-  flex: 1;
-  min-height: 0;
-}
-
-.panel-heading {
-  margin-bottom: 12px;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-/* Shared buttons */
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.icon-button {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text-muted);
-}
-
-.button,
-.icon-button {
-  cursor: pointer;
-  transition:
-    background 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
-}
-
-.button:disabled,
-.icon-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.button:focus-visible,
-.icon-button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.button:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--surface-muted);
-}
-
-.button.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
-}
-
-.button.primary:hover:not(:disabled) {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-}
-
-.icon-button:hover:not(:disabled) {
-  background: var(--surface-muted);
-  color: var(--text);
-}
-
-.icon-button.danger:hover:not(:disabled) {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 700ms linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
 
-@media (max-width: 767px) {
-  .app {
-    height: auto;
-    min-height: 100dvh;
+  body {
+    @apply bg-canvas text-sm text-foreground antialiased;
+  }
+
+  /* Tailwind v4 resets the button cursor; restore the pointer for controls. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 }

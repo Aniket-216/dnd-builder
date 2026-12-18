@@ -9,11 +9,11 @@ import {
   useMemo,
   useRef,
 } from 'react'
-import { CANVAS_DROP_ID } from '../dnd/dragTypes'
-import { useBlockOrder, useBuilderActions, useCanvasRows } from '../hooks/useBuilder'
-import { useGridDrag } from '../hooks/useGridDrag'
+import { CANVAS_DROP_ID } from '@/dnd/dragTypes'
+import { useBlockOrder, useBuilderActions, useCanvasRows } from '@/hooks/useBuilder'
+import { useGridDrag } from '@/hooks/useGridDrag'
+import { cn } from '@/lib/utils'
 import { CanvasBlock } from './Block'
-import styles from './Canvas.module.css'
 
 interface CanvasProps {
   /** The grid element, also measured by the workspace for palette drops. */
@@ -69,12 +69,21 @@ export const Canvas = memo(function Canvas({ gridRef }: CanvasProps) {
   )
 
   return (
-    <section ref={scrollerRef} className={styles.scroller} aria-label="Canvas">
+    <section
+      ref={scrollerRef}
+      className="relative h-full overflow-auto bg-canvas p-3 md:p-6"
+      aria-label="Canvas"
+      data-canvas
+    >
       {/* Events are delegated from the focusable blocks (role="button") inside. */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: see above */}
       <div
         ref={setGridRef}
-        className={`${styles.grid} ${isOver ? styles.over : ''}`}
+        className={cn(
+          'relative mx-auto grid max-w-[1200px] min-w-[360px] grid-cols-12 rounded-xl bg-background bg-snap-grid shadow-sm transition-shadow',
+          '[grid-template-rows:repeat(var(--rows),var(--spacing-row))]',
+          isOver && 'ring-2 ring-primary',
+        )}
         style={gridStyle}
         onPointerDown={handlePointerDown}
         onClick={handleClick}
@@ -85,8 +94,8 @@ export const Canvas = memo(function Canvas({ gridRef }: CanvasProps) {
         ))}
       </div>
       {order.length === 0 && (
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>Your canvas is empty</p>
+        <div className="pointer-events-none absolute top-[120px] left-1/2 w-[min(320px,80%)] -translate-x-1/2 text-center text-muted-foreground">
+          <p className="mb-1 text-base font-semibold text-foreground">Your canvas is empty</p>
           <p>Drag a block from the palette, or click one to add it.</p>
         </div>
       )}

@@ -1,10 +1,16 @@
-import { type SaveStatus, useAutosave } from '../hooks/useAutosave'
-import styles from './Toolbar.module.css'
+import { type SaveStatus, useAutosave } from '@/hooks/useAutosave'
+import { cn } from '@/lib/utils'
 
 const LABELS: Record<SaveStatus, string> = {
   saved: 'Saved locally',
   saving: 'Saving…',
   error: "Couldn't save. Export to keep your work",
+}
+
+const DOT: Record<SaveStatus, string> = {
+  saved: 'bg-success',
+  saving: 'bg-warning',
+  error: 'bg-destructive',
 }
 
 /**
@@ -14,8 +20,14 @@ const LABELS: Record<SaveStatus, string> = {
 export function SaveIndicator() {
   const status = useAutosave()
   return (
-    <output className={`${styles.status} ${styles[status]}`} aria-live="polite">
-      <span className={styles.dot} aria-hidden="true" />
+    <output
+      className={cn(
+        'inline-flex min-w-[110px] items-center gap-1.5 text-xs text-muted-foreground',
+        status === 'error' && 'text-destructive',
+      )}
+      aria-live="polite"
+    >
+      <span className={cn('size-2 rounded-full', DOT[status])} aria-hidden="true" />
       {LABELS[status]}
     </output>
   )

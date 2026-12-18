@@ -1,17 +1,21 @@
+import { Download, Redo2, Trash2, Undo2, Upload, Zap } from 'lucide-react'
 import { memo, useCallback } from 'react'
+import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
+import { Separator } from '@/components/ui/separator'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   getBuilderState,
   useBlockCount,
   useBuilderActions,
   useHistoryAvailability,
-} from '../hooks/useBuilder'
-import { notify } from '../state/toastStore'
-import { bottomRow } from '../utils/helpers'
-import { downloadLayout } from '../utils/serialize'
-import { generateStressBlocks } from '../utils/stressTest'
-import { BoltIcon, ExportIcon, ImportIcon, RedoIcon, TrashIcon, UndoIcon } from './icons'
+} from '@/hooks/useBuilder'
+import { notify } from '@/state/toastStore'
+import { bottomRow } from '@/utils/helpers'
+import { downloadLayout } from '@/utils/serialize'
+import { generateStressBlocks } from '@/utils/stressTest'
 import { SaveIndicator } from './SaveIndicator'
-import styles from './Toolbar.module.css'
 
 export type Mode = 'edit' | 'preview'
 export type Device = 'desktop' | 'tablet' | 'mobile'
@@ -31,6 +35,14 @@ const DEVICES: { value: Device; label: string }[] = [
   { value: 'tablet', label: 'Tablet' },
   { value: 'mobile', label: 'Mobile' },
 ]
+
+const isMode = (value: string): value is Mode => value === 'edit' || value === 'preview'
+const isDevice = (value: string): value is Device => DEVICES.some((d) => d.value === value)
+
+/** Text label that collapses to icon-only on phones (still read by screen readers). */
+const Label = ({ children }: { children: string }) => (
+  <span className="max-md:sr-only">{children}</span>
+)
 
 export const Toolbar = memo(function Toolbar({
   mode,
@@ -61,94 +73,113 @@ export const Toolbar = memo(function Toolbar({
   }, [addBlocks])
 
   return (
-    <header className={styles.toolbar}>
-      <div className={styles.brand}>
-        <span className={styles.logo} aria-hidden="true" />
-        <h1 className={styles.title}>DnD Builder</h1>
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-background px-4 py-2">
+      <div className="flex items-center gap-2.5">
+        <span
+          className="size-6 rounded-md bg-linear-to-br from-primary to-violet-500"
+          aria-hidden="true"
+        />
+        <h1 className="text-base font-bold">DnD Builder</h1>
       </div>
 
-      <div className={styles.group} role="toolbar" aria-label="Layout actions">
-        <button
-          type="button"
-          className="icon-button"
-          onClick={undo}
-          disabled={!editing || !canUndo}
-          title="Undo (Ctrl+Z)"
-          aria-label="Undo"
-        >
-          <UndoIcon />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={redo}
-          disabled={!editing || !canRedo}
-          title="Redo (Ctrl+Shift+Z)"
-          aria-label="Redo"
-        >
-          <RedoIcon />
-        </button>
-        <span className={styles.divider} aria-hidden="true" />
-        <button type="button" className="button" onClick={onImport} disabled={!editing}>
-          <ImportIcon />
-          <span className={styles.label}>Import</span>
-        </button>
-        <button type="button" className="button" onClick={handleExport} disabled={count === 0}>
-          <ExportIcon />
-          <span className={styles.label}>Export</span>
-        </button>
-        <button
-          type="button"
-          className="button"
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="toolbar"
+        aria-label="Layout actions"
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={undo}
+              disabled={!editing || !canUndo}
+              aria-label="Undo"
+            >
+              <Undo2 aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            Undo <Kbd>Ctrl+Z</Kbd>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={redo}
+              disabled={!editing || !canRedo}
+              aria-label="Redo"
+            >
+              <Redo2 aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            Redo <Kbd>Ctrl+Shift+Z</Kbd>
+          </TooltipContent>
+        </Tooltip>
+        <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-5" />
+        <Button variant="outline" size="sm" onClick={onImport} disabled={!editing}>
+          <Upload aria-hidden="true" />
+          <Label>Import</Label>
+        </Button>
+        <Button variant="outline" size="sm" onClick={handleExport} disabled={count === 0}>
+          <Download aria-hidden="true" />
+          <Label>Export</Label>
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
           onClick={handleClear}
           disabled={!editing || count === 0}
         >
-          <TrashIcon />
-          <span className={styles.label}>Clear</span>
-        </button>
-        <button
-          type="button"
-          className="button"
-          onClick={handleStress}
-          disabled={!editing}
-          title={`Add ${STRESS_COUNT} blocks to test performance`}
-        >
-          <BoltIcon />
-          <span className={styles.label}>+{STRESS_COUNT}</span>
-        </button>
+          <Trash2 aria-hidden="true" />
+          <Label>Clear</Label>
+        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="outline" size="sm" onClick={handleStress} disabled={!editing}>
+              <Zap aria-hidden="true" />
+              <Label>{`+${STRESS_COUNT}`}</Label>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Add {STRESS_COUNT} blocks to test performance</TooltipContent>
+        </Tooltip>
       </div>
 
-      <div className={styles.group}>
+      <div className="flex flex-wrap items-center gap-2">
         {!editing && (
-          <fieldset className={styles.segmented}>
-            <legend className="sr-only">Preview width</legend>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            value={device}
+            onValueChange={(value) => isDevice(value) && onDeviceChange(value)}
+            aria-label="Preview width"
+          >
             {DEVICES.map((d) => (
-              <button
-                key={d.value}
-                type="button"
-                aria-pressed={device === d.value}
-                className={styles.segment}
-                onClick={() => onDeviceChange(d.value)}
-              >
+              <ToggleGroupItem key={d.value} value={d.value} className="px-3">
                 {d.label}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </fieldset>
+          </ToggleGroup>
         )}
-        <fieldset className={styles.segmented}>
-          <legend className="sr-only">Mode</legend>
-          {(['edit', 'preview'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              className={styles.segment}
-              onClick={() => onModeChange(m)}
-            >
-              {m === 'edit' ? 'Edit' : 'Preview'}
-            </button>
-          ))}
-        </fieldset>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={mode}
+          onValueChange={(value) => isMode(value) && onModeChange(value)}
+          aria-label="Mode"
+        >
+          <ToggleGroupItem value="edit" className="px-3">
+            Edit
+          </ToggleGroupItem>
+          <ToggleGroupItem value="preview" className="px-3">
+            Preview
+          </ToggleGroupItem>
+        </ToggleGroup>
         <SaveIndicator />
       </div>
     </header>

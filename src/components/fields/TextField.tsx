@@ -1,6 +1,7 @@
 import { useId } from 'react'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Field } from './Field'
-import styles from './fields.module.css'
 
 interface TextFieldProps {
   label: string
@@ -21,20 +22,13 @@ export function TextField({
   onChange,
 }: TextFieldProps) {
   const id = useId()
-  const common = {
-    id,
-    className: styles.input,
-    value,
-    maxLength,
-    placeholder,
-    spellCheck: true,
-  }
+  const common = { id, value, maxLength, placeholder, spellCheck: true }
   return (
     <Field id={id} label={label}>
       {multiline ? (
-        <textarea {...common} rows={4} onChange={(e) => onChange(e.target.value)} />
+        <Textarea {...common} rows={4} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input {...common} type="text" onChange={(e) => onChange(e.target.value)} />
+        <Input {...common} type="text" onChange={(e) => onChange(e.target.value)} />
       )}
     </Field>
   )

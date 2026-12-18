@@ -1,14 +1,19 @@
 import { useEffect } from 'react'
 import { useBuilderStore } from '../state/builderStore'
 
-function shouldIgnore(event: KeyboardEvent): boolean {
-  if (event.defaultPrevented || event.altKey) return true
-  const target = event.target
+function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
-  if (target.isContentEditable) return true
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return true
-  // Lists with their own keyboard handling (layers sorting) and modal dialogs.
-  return target.closest('[data-own-shortcuts], dialog[open]') !== null
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
+
+/**
+ * Block shortcuts (arrows, Delete, Esc) act only when focus is on the page
+ * itself or on the canvas. Menus, tabs, toggle groups and the layers list use
+ * the same keys for their own navigation.
+ */
+function isCanvasFocus(target: EventTarget | null): boolean {
+  if (target === document.body || target === document.documentElement) return true
+  return target instanceof Element && target.closest('[data-canvas]') !== null
 }
 
 const ARROWS: Record<string, [number, number]> = {
@@ -19,16 +24,18 @@ const ARROWS: Record<string, [number, number]> = {
 }
 
 /**
- * Editor shortcuts: undo/redo, delete, duplicate, deselect and arrow-key
- * nudging (Shift moves 4 cells). Typing in form fields keeps the browser's own
- * behaviour. Reads the store on demand, so it never causes re-renders.
+ * Editor shortcuts: undo/redo anywhere outside text fields, plus delete,
+ * duplicate, deselect and arrow-key nudging (Shift moves 4 cells) while the
+ * canvas has focus. Reads the store on demand, so it never causes re-renders.
  */
 export function useKeyboardShortcuts(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (shouldIgnore(event)) return
+      if (event.defaultPrevented || event.altKey || isEditable(event.target)) return
+      // Modal dialogs (import) keep every key to themselves.
+      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return
       const { selectedId, actions } = useBuilderStore.getState()
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
@@ -44,7 +51,7 @@ export function useKeyboardShortcuts(enabled: boolean): void {
         actions.redo()
         return
       }
-      if (selectedId === null) return
+      if (selectedId === null || !isCanvasFocus(event.target)) return
 
       if (mod && key === 'd') {
         event.preventDefault()
