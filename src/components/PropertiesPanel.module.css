@@ -1,0 +1,80 @@
+.panel {
+  grid-area: properties;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.header :global(.panel-heading) {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+}
+
+.section {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.subheading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.empty {
+  padding: 16px;
+  color: var(--text-muted);
+}
+
+.shortcuts {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0;
+  font-size: 12px;
+  list-style: none;
+}
+
+@media (max-width: 1199px) {
+  .panel {
+    max-height: 45vh;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .section:first-of-type {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .panel {
+    max-height: none;
+  }
+}

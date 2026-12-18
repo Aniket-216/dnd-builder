@@ -1,0 +1,65 @@
+.stage {
+  height: 100%;
+  overflow: auto;
+  padding: 24px;
+  background: var(--canvas-bg);
+}
+
+.frame {
+  margin: 0 auto;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  transition: max-width 200ms ease;
+}
+
+.page {
+  container-type: inline-size;
+  padding: 24px;
+}
+
+.grid {
+  --row: 20px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), var(--row));
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.item {
+  grid-column: var(--x) / span var(--w);
+  grid-row: var(--y) / span var(--h);
+  z-index: var(--z);
+  min-width: 0;
+  min-height: 0;
+}
+
+.empty {
+  padding: 64px 24px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Narrow output: one column, natural reading order. */
+@container (max-width: 560px) {
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .item {
+    height: calc(var(--h) * var(--row));
+  }
+}
+
+@media (max-width: 767px) {
+  .stage {
+    padding: 12px;
+  }
+
+  .page {
+    padding: 12px;
+  }
+}
