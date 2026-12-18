@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import styles from './fields.module.css'
+import { Label } from '@/components/ui/label'
 
 interface FieldProps {
   id: string
@@ -12,17 +12,17 @@ interface FieldProps {
 /** Label, control and error/hint message for one form field. */
 export function Field({ id, label, error, hint, children }: FieldProps) {
   return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>
+    <div className="grid gap-1.5">
+      <Label htmlFor={id} className="text-xs font-semibold text-muted-foreground">
         {label}
-      </label>
+      </Label>
       {children}
       {error ? (
-        <p id={`${id}-message`} className={styles.error} role="alert">
+        <p id={`${id}-message`} className="text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-message`} className={styles.hint}>
+        <p id={`${id}-message`} className="text-xs text-muted-foreground">
           {hint}
         </p>
       ) : null}

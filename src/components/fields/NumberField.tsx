@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
-import { clamp } from '../../utils/helpers'
+import { Input } from '@/components/ui/input'
+import { clamp } from '@/utils/helpers'
 import { Field } from './Field'
-import styles from './fields.module.css'
 
 interface NumberFieldProps {
   label: string
@@ -28,9 +28,8 @@ export function NumberField({ label, value, min, max, unit, onChange }: NumberFi
 
   return (
     <Field id={id} label={unit ? `${label} (${unit})` : label}>
-      <input
+      <Input
         id={id}
-        className={styles.input}
         type="number"
         inputMode="numeric"
         min={min}

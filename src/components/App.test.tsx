@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useBuilderStore } from '@/state/builderStore'
 import App from '../App'
-import { useBuilderStore } from '../state/builderStore'
 
 function setup() {
   const user = userEvent.setup()
@@ -56,8 +56,8 @@ describe('App', () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Add Text block' }))
     await user.click(screen.getByRole('button', { name: 'Import' }))
-    const dialog = screen.getByRole('dialog', { name: 'Import layout' })
-    await user.click(within(dialog).getByRole('button', { name: 'Paste JSON' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Import layout' })
+    await user.click(within(dialog).getByRole('tab', { name: 'Paste JSON' }))
     await user.click(within(dialog).getByLabelText('Layout JSON'))
     await user.paste('{"app": "dnd-builder", "version": 1, "blocks": [')
     await user.click(within(dialog).getByRole('button', { name: 'Import' }))
@@ -68,8 +68,8 @@ describe('App', () => {
   it('imports a valid pasted layout', async () => {
     const { user, canvas } = setup()
     await user.click(screen.getByRole('button', { name: 'Import' }))
-    const dialog = screen.getByRole('dialog', { name: 'Import layout' })
-    await user.click(within(dialog).getByRole('button', { name: 'Paste JSON' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Import layout' })
+    await user.click(within(dialog).getByRole('tab', { name: 'Paste JSON' }))
     await user.click(within(dialog).getByLabelText('Layout JSON'))
     await user.paste(
       JSON.stringify({

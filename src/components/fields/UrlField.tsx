@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
-import { sanitizeUrl } from '../../utils/sanitize'
+import { Input } from '@/components/ui/input'
+import { sanitizeUrl } from '@/utils/sanitize'
 import { Field } from './Field'
-import styles from './fields.module.css'
 
 interface UrlFieldProps {
   label: string
@@ -39,9 +39,8 @@ export function UrlField({ label, value, placeholder, onChange }: UrlFieldProps)
 
   return (
     <Field id={id} label={label} error={error}>
-      <input
+      <Input
         id={id}
-        className={styles.input}
         type="url"
         inputMode="url"
         autoComplete="off"

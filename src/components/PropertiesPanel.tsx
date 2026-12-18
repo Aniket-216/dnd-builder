@@ -1,15 +1,60 @@
+import { BringToFront, Copy, type LucideIcon, SendToBack, Trash2 } from 'lucide-react'
 import { memo, useCallback } from 'react'
-import { blockDefinitions, type FieldDef } from '../blocks/definitions'
-import { GRID_COLUMNS, MAX_BLOCK_ROWS, MAX_ROWS } from '../config/limits'
-import { useBuilderActions, useSelectedBlock } from '../hooks/useBuilder'
-import type { Block, Geometry } from '../types/block'
+import { blockDefinitions, type FieldDef } from '@/blocks/definitions'
+import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { GRID_COLUMNS, MAX_BLOCK_ROWS, MAX_ROWS } from '@/config/limits'
+import { useBuilderActions, useSelectedBlock } from '@/hooks/useBuilder'
+import { cn } from '@/lib/utils'
+import type { Block, Geometry } from '@/types/block'
 import { ColorField } from './fields/ColorField'
 import { NumberField } from './fields/NumberField'
 import { SelectField } from './fields/SelectField'
 import { TextField } from './fields/TextField'
 import { UrlField } from './fields/UrlField'
-import { BackIcon, CopyIcon, FrontIcon, TrashIcon } from './icons'
-import styles from './PropertiesPanel.module.css'
+import { PanelHeading } from './PanelHeading'
+
+const sectionClass = 'grid gap-3.5 border-b p-4'
+
+/** Icon-only button with a tooltip that also serves as its accessible name. */
+function IconAction({
+  label,
+  shortcut,
+  icon: Icon,
+  danger,
+  onClick,
+}: {
+  label: string
+  shortcut?: string
+  icon: LucideIcon
+  danger?: boolean
+  onClick: () => void
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          className={cn(
+            'text-muted-foreground',
+            danger && 'hover:bg-destructive/10 hover:text-destructive',
+          )}
+          onClick={onClick}
+        >
+          <Icon aria-hidden="true" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {label}
+        {shortcut && <Kbd className="ml-1.5">{shortcut}</Kbd>}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 type ChangeHandler = (key: string, value: unknown) => void
 
@@ -81,7 +126,7 @@ function LayoutFields({ block }: { block: Block }) {
   const { setGeometry } = useBuilderActions()
   const set = (key: keyof Geometry) => (value: number) => setGeometry(block.id, { [key]: value })
   return (
-    <div className={styles.grid2}>
+    <div className="grid grid-cols-2 gap-3">
       <NumberField
         label="Column"
         value={block.x}
@@ -128,49 +173,31 @@ function SelectedBlockEditor({ block }: { block: Block }) {
 
   return (
     <>
-      <header className={styles.header}>
-        <h2 className="panel-heading">{def.label}</h2>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className="icon-button"
-            title="Duplicate (Ctrl+D)"
-            aria-label="Duplicate block"
+      <header className="sticky top-0 z-1 flex items-center justify-between gap-2 border-b bg-background px-4 py-2.5">
+        <PanelHeading className="mb-0">{def.label}</PanelHeading>
+        <div className="flex gap-0.5">
+          <IconAction
+            label="Duplicate block"
+            shortcut="Ctrl+D"
+            icon={Copy}
             onClick={() => duplicateBlock(id)}
-          >
-            <CopyIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            title="Bring to front"
-            aria-label="Bring to front"
-            onClick={() => bringToFront(id)}
-          >
-            <FrontIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            title="Send to back"
-            aria-label="Send to back"
-            onClick={() => sendToBack(id)}
-          >
-            <BackIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-button danger"
-            title="Delete (Del)"
-            aria-label="Delete block"
+          />
+          <IconAction label="Bring to front" icon={BringToFront} onClick={() => bringToFront(id)} />
+          <IconAction label="Send to back" icon={SendToBack} onClick={() => sendToBack(id)} />
+          <IconAction
+            label="Delete block"
+            shortcut="Del"
+            icon={Trash2}
+            danger
             onClick={() => removeBlock(id)}
-          >
-            <TrashIcon />
-          </button>
+          />
         </div>
       </header>
 
-      <section className={styles.section} aria-label="Content and style">
+      <section
+        className={cn(sectionClass, 'md:max-xl:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]')}
+        aria-label="Content and style"
+      >
         {fields.map((field) => (
           <PropField
             key={field.key}
@@ -181,8 +208,8 @@ function SelectedBlockEditor({ block }: { block: Block }) {
         ))}
       </section>
 
-      <section className={styles.section} aria-labelledby="layout-heading">
-        <h3 id="layout-heading" className={styles.subheading}>
+      <section className={sectionClass} aria-labelledby="layout-heading">
+        <h3 id="layout-heading" className="text-[13px] font-semibold">
           Position and size
         </h3>
         <LayoutFields block={block} />
@@ -198,23 +225,26 @@ function SelectedBlockEditor({ block }: { block: Block }) {
 export const PropertiesPanel = memo(function PropertiesPanel() {
   const block = useSelectedBlock()
   return (
-    <aside className={styles.panel} aria-label="Properties">
+    <aside
+      className="min-h-0 border-t bg-background md:col-start-2 md:max-h-[45vh] md:overflow-y-auto xl:col-start-3 xl:row-start-1 xl:max-h-none xl:border-t-0 xl:border-l"
+      aria-label="Properties"
+    >
       {block ? (
         // Keyed by id: switching blocks resets drafts and errors in the fields.
         <SelectedBlockEditor key={block.id} block={block} />
       ) : (
-        <div className={styles.empty}>
-          <h2 className="panel-heading">Properties</h2>
+        <div className="p-4 text-muted-foreground">
+          <PanelHeading>Properties</PanelHeading>
           <p>Select a block on the canvas to edit its content, style and size.</p>
-          <ul className={styles.shortcuts}>
+          <ul className="mt-4 grid gap-1.5 text-xs">
             <li>
-              <kbd>Arrows</kbd> move the selected block (<kbd>Shift</kbd> for bigger steps)
+              <Kbd>Arrows</Kbd> move the selected block (<Kbd>Shift</Kbd> for bigger steps)
             </li>
             <li>
-              <kbd>Del</kbd> delete · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate
+              <Kbd>Del</Kbd> delete · <Kbd>Ctrl</Kbd>+<Kbd>D</Kbd> duplicate
             </li>
             <li>
-              <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> redo
+              <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> undo · <Kbd>Ctrl</Kbd>+<Kbd>Shift</Kbd>+<Kbd>Z</Kbd> redo
             </li>
           </ul>
         </div>
